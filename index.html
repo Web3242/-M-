@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ÂMÉ — Gastronomía & Cultura de Prestige</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary: #5B0B23;
+            --secondary: #DBC7C3;
+            --bg-light: #FDF9F8;
+            --text-dark: #2D1A1E;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+        }
+        .font-serif {
+            font-family: 'Playfair Display', serif;
+        }
+        input::placeholder {
+            color: #9ca3af;
+            opacity: 0.7;
+        }
+        /* Transiciones suaves */
+        .btn-transition {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        /* Animación para modales */
+        .modal-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // Componente de Icono Helper para Lucide en CDN
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [name]);
+            return <i data-lucide={name} className={className} style={{ width: size, height: size }}></i>;
+        };
+
+        // --- SUB-COMPONENTES ---
+
+        const SuccessModal = ({ isOpen, onClose, content }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-black/95 backdrop-blur-2xl" onClick={onClose}></div>
+                    <div className="bg-white w-full max-w-lg relative z-10 shadow-2xl rounded-sm p-12 text-center space-y-10 modal-fade-in text-black">
+                        <div className="w-24 h-24 flex items-center justify-center border-2 border-[#5B0B23] mx-auto shadow-sm text-[#5B0B23]">
+                            <span className="text-5xl font-serif font-bold italic">Â</span>
+                        </div>
+                        <div className="space-y-4">
+                            <h2 className="text-4xl font-serif text-[#5B0B23]">{content.success.title}</h2>
+                            <div className="w-12 h-0.5 bg-[#5B0B23]/20 mx-auto"></div>
+                            <p className="text-gray-600 leading-relaxed font-serif italic text-lg px-4">{content.success.message}</p>
+                        </div>
+                        <button 
+                            onClick={() => { onClose(); window.scrollTo({top: 0, behavior: 'smooth'}); }} 
+                            className="w-full py-4 text-white uppercase text-[10px] font-bold tracking-[0.4em] shadow-xl btn-transition bg-[#5B0B23] hover:bg-black"
+                        >
+                            {content.success.btn}
+                        </button>
+                        <p className="text-[9px] uppercase tracking-widest text-gray-300">ÂMÉ - Gastronomie & Culture de Prestige</p>
+                    </div>
+                </div>
+            );
+        };
+
+        const UniversalCheckout = ({ isOpen, onClose, onComplete, title, subtitle, amount, details, content }) => {
+            if (!isOpen) return null;
+            const ct = content.checkout;
+            return (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 text-black text-left">
+                    <div className="absolute inset-0 bg-black/95 backdrop-blur-md" onClick={onClose}></div>
+                    <div className="bg-white w-full max-w-4xl relative z-10 shadow-2xl rounded-sm overflow-hidden flex flex-col md:flex-row modal-fade-in text-black">
+                        <button onClick={onClose} className="absolute top-6 right-6 text-gray-400 hover:text-black transition-colors"><Icon name="x"/></button>
+                        <div className="flex-1 p-8 md:p-12 space-y-8 bg-white text-black">
+                            <div className="flex items-center space-x-3 text-left" style={{color: '#5B0B23'}}><Icon name="shield-check" size={28}/><h2 className="text-3xl font-serif leading-tight">{title}</h2></div>
+                            <div className="space-y-6">
+                                <div className="grid gap-5 text-left">
+                                    <p className="text-[10px] uppercase font-bold text-gray-400 tracking-[0.2em] border-b pb-1">{ct.personalData}</p>
+                                    <div className="space-y-4">
+                                        <div className="space-y-1">
+                                            <label className="text-[9px] uppercase text-gray-400 font-bold">{ct.fullName}</label>
+                                            <input type="text" className="w-full border-b border-gray-100 py-2 text-sm outline-none focus:border-[#5B0B23] transition-colors" />
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-6 text-left">
+                                            <div className="space-y-1 text-left">
+                                                <label className="text-[9px] uppercase text-gray-400 font-bold">{ct.email}</label>
+                                                <input type="email" className="w-full border-b border-gray-100 py-2 text-sm outline-none focus:border-[#5B0B23] transition-colors" />
+                                            </div>
+                                            <div className="space-y-1 text-left">
+                                                <label className="text-[9px] uppercase text-gray-400 font-bold">{ct.phone}</label>
+                                                <input type="tel" className="w-full border-b border-gray-100 py-2 text-sm outline-none focus:border-[#5B0B23] transition-colors" />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <label className="text-[9px] uppercase text-gray-400 font-bold">{ct.idDoc}</label>
+                                            <input type="text" className="w-full border-b border-gray-100 py-2 text-sm outline-none focus:border-[#5B0B23] transition-colors" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="grid gap-5 text-left">
+                                    <p className="text-[10px] uppercase font-bold text-gray-400 tracking-[0.2em] border-b pb-1 text-left">{ct.paymentData}</p>
+                                    <div className="space-y-4 text-black">
+                                        <div className="relative text-black">
+                                            <Icon name="credit-card" size={18} className="absolute left-0 top-3 text-gray-300"/>
+                                            <input type="text" placeholder={ct.cardNumber} className="w-full border-b border-gray-100 py-3 pl-8 text-sm outline-none focus:border-[#5B0B23] transition-colors" />
+                                        </div>
+                                        <div className="flex gap-6">
+                                            <input type="text" placeholder={ct.expiry} className="w-1/2 border-b border-gray-100 py-3 text-sm outline-none focus:border-[#5B0B23] transition-colors" />
+                                            <input type="text" placeholder="CVV" className="w-1/2 border-b border-gray-100 py-3 text-sm outline-none focus:border-[#5B0B23] transition-colors" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="md:w-80 p-10 bg-[#5B0B23] text-white flex flex-col justify-center items-center text-center space-y-10">
+                            <div className="space-y-4 text-white">
+                                <h3 className="text-xl font-serif italic text-white">{subtitle}</h3>
+                                <div className="w-12 h-0.5 bg-[#DBC7C3] mx-auto opacity-30"></div>
+                                <div className="space-y-2 text-white">
+                                    {details.map((d, i) => <p key={i} className="text-[9px] uppercase tracking-widest opacity-60 text-white">{d}</p>)}
+                                    <p className="text-5xl font-serif text-[#DBC7C3] mt-4">{amount}</p>
+                                </div>
+                            </div>
+                            <button 
+                                onClick={onComplete}
+                                className="w-full py-5 font-bold uppercase text-[11px] tracking-[0.3em] shadow-2xl btn-transition bg-[#DBC7C3] text-[#5B0B23] border border-[#DBC7C3] hover:bg-white"
+                            >
+                                {ct.btnPay}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [scrolled, setScrolled] = useState(false);
+            const [lang, setLang] = useState('es');
+            const [langMenuOpen, setLangMenuOpen] = useState(false);
+            const [selectedItinerary, setSelectedItinerary] = useState(null);
+            const [isQuoteOpen, setIsQuoteOpen] = useState(false);
+            const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+            const [isEventCheckoutOpen, setIsEventCheckoutOpen] = useState(false);
+            const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+
+            const [quoteData, setQuoteData] = useState({
+                city: 'paris',
+                pax: 100,
+                foodType: 'mix',
+                showType: 'none',
+                venueOption: 'only_service',
+                selectedVenueId: 0
+            });
+
+            // --- TRADUCCIONES COMPLETAS ---
+            const t = {
+                es: {
+                    nav: { home: 'Inicio', catering: 'Catering', travel: 'Viajes', about: 'Nosotros', book: 'Reservar' },
+                    hero: { sub: 'Resplandor del alma a través de la cultura', title: 'La Experiencia Peruana', title2: 'en el corazón de Francia', btn1: 'Ver Catering', btn2: 'Explorar Viajes' },
+                    cat: { tag: 'Autenticidad sin fronteras', title: 'Banquete Peruano Premium', desc: 'Llevamos la esencia de las mejores picanterías y restaurantes de todo el Perú directamente a tu evento en Francia. Show incluido a partir de 100 invitados.', detail1: 'Chefs Peruanos', detail1Desc: 'Cocineros nativos formados en Lima.', detail2: 'Show y Cultura', detail2Desc: 'Espectáculos en vivo vibrantes.', btn: 'Cotizar Evento en Francia' },
+                    quote: { title: 'Cotización de Evento', city: 'Ciudad', pax: 'Invitados', food: 'Cocina', show: 'Danzas', venue: 'Local', summary: 'Resumen', btnBook: 'Confirmar Reserva', subtotal: 'Catering por Persona', total: 'Total Estimado', surchargeLabel: 'Logística < 100 pax', bonusLabel: 'Bonificación 100+ pax', foodOptions: { costa: 'Costa (Base)', sierra: 'Sierra (+10€/pax)', selva: 'Selva (+12€/pax)', mix: 'Mix ÂMÉ (+18€/pax)' }, showOptions: { none: 'Sin Show', marinera: 'Marinera (+350€)', tijeras: 'Tijeras (+450€)', selva: 'Amazonas (+400€)', mix: 'Gala ÂMÉ (+750€)' }, venueOptions: { only_service: 'Ya tengo local', full_venue: 'ÂMÉ busca el local' } },
+                    trips: { title: 'Turismo Vivencial Gastronómico', tag: 'Experiencias de Autor', desc: 'Viajes diseñados para paladares exigentes. Inmersión total desde el origen.', btn: 'Ver Itinerario Completo', bookNow: 'Comprar Viaje', packs: [
+                        { id: 'amazonas', title: "Ruta del Cacao y Café de Selva Alta", loc: "Amazonas & San Martín", price: "3,850€", img: "SANMARTIN.jpg", itinerary: [
+                            { day: "Día 1: Aromas de Bienvenida", title: "Cata en Finca Orgánica", desc: "Arribo a San Martín. Realizaremos una cata técnica de café de especialidad con baristas locales. Almuerzo 'Amazonas Gourmet' con insumos de huerta propia." },
+                            { day: "Día 2: La Fuerza del Agua", title: "Trekking Gocta & Taller Cacao", desc: "Caminata privada hacia la Catarata de Gocta. Por la tarde, taller vivencial de procesamiento artesanal de cacao orgánico con la comunidad local." },
+                            { day: "Día 3: Legado Milenario", title: "Kuélap: El Reino de las Nubes", desc: "Ascenso en teleférico a la fortaleza circular de Kuélap. Tour arqueológico profundo. Almuerzo tradicional preparado por cocineras locales en leña andina." }
+                        ], includes: ["Vuelos Internacionales", "Traslados SUV Lujo", "Hoteles Boutique 5*", "Pensión Completa", "Guía VIP"] },
+                        { id: 'cusco', title: "Sabores Ancestrales del Valle Sagrado", loc: "Cusco & Urubamba", price: "4,900€", img: "ANDES.jpg", itinerary: [
+                            { day: "Día 1: Tierra de Sal", title: "Maras, Moray & Picnic de Lujo", desc: "Visita a las milenarias salineras de Maras para recolección manual. Luego, picnic gourmet frente a los círculos agrícolas de Moray con vista a los nevados." },
+                            { day: "Día 2: Ritual de la Pachamanca", title: "Cocina Bajo Tierra con la Comunidad", desc: "Participación en el ritual sagrado de la Pachamanca. Preparación de carnes y tubérculos bajo tierra con piedras calientes en comunidad local." },
+                            { day: "Día 3: La Ciudadela", title: "Machu Picchu & Tren Hiram Bingham", desc: "Viaje en el tren de lujo Hiram Bingham con coctelería a bordo. Tour privado en la ciudadela inca. Cena de gala final en uno de los mejores restaurantes de Cusco." }
+                        ], includes: ["Tren Lujo Hiram Bingham", "Hotel Belmond Rio Sagrado", "Vuelos Internos", "Cena de Gala", "Entradas VIP"] },
+                        { id: 'lima', title: "Lima: Epicentro Gastronómico Mundial", loc: "Lima Metropolitana", price: "2,950€", img: "LIMA.jpg", itinerary: [
+                            { day: "Día 1: Origen Marino", title: "Mercados & Masterclass de Ceviche", desc: "Recorrido privado por mercados de Surquillo para seleccionar insumos exóticos. Masterclass técnica de Ceviche y Tiraditos con un Chef estrella de la ciudad." },
+                            { day: "Día 2: Vanguardia Peruana", title: "Cena en el Mejor Restaurante del Mundo", desc: "Mañana de arte en Barranco. Por la noche, experiencia inmersiva con menú degustación de 14 pasos en el restaurante N°1 del ranking World's 50 Best." },
+                            { day: "Día 3: Tradición Colonial", title: "Casonas e Historia del Pisco", desc: "Tour histórico por el centro de Lima. Visita a casonas coloniales privadas. Cata técnica de Pisco Puro y coctelería clásica en el bar más emblemático de la capital." }
+                        ], includes: ["Reserva VIP Central", "Hotel boutique frente al mar", "Transporte Privado Lujo", "Vuelos Internacionales", "Catas exclusivas"] }
+                    ] },
+                    about: { title: 'Nuestra Historia', p1: 'ÂMÉ nació del deseo de compartir la riqueza cultural del Perú con el mundo. Somos el puente entre la tradición milenaria y la sofisticación europea.', p2: 'Cada evento y cada viaje lleva nuestro sello de excelencia y respeto por las raíces que nos definen como cultura viva.', stat1: 'Insumos Orgánicos', stat2: 'Tradición Viva' },
+                    checkout: { title: 'Finalizar Compra', eventTitle: 'Reserva de Banquete Premium', personalData: 'Datos del Cliente', fullName: 'Nombre Completo / Razón Social', email: 'Correo Electrónico', phone: 'Número de Teléfono', idDoc: 'ID / Pasaporte / Siret', paymentData: 'Información de Pago', cardNumber: 'Número de Tarjeta', expiry: 'Expiración', btnPay: 'Confirmar y Pagar', secure: 'Pago seguro encriptado SSL' },
+                    success: { title: '¡Muchas Gracias!', message: 'Su solicitud ha sido procesada con éxito bajo el sello de excelencia ÂMÉ. Nuestro equipo se pondrá en contacto con usted en las próximas 24 horas.', btn: 'Cerrar y Volver al Inicio' },
+                    footer: { services: 'Servicios', contact: 'Contacto', desc: 'Conectando las almas de Perú y Francia a través de la cultura y el sabor.', catering: 'Eventos en Francia', tours: 'Rutas en Perú' }
+                },
+                en: { nav: { home: 'Home', catering: 'Catering', travel: 'Travel', about: 'About', book: 'Book' }, hero: { sub: 'Cultural radiance', title: 'The Peruvian Experience', title2: 'in the heart of France', btn1: 'View Catering', btn2: 'Explore Trips' }, success: { title: 'Thank You!', message: 'Your request was processed successfully. We will contact you soon.', btn: 'Back to Home' }, footer: { services: 'Services', contact: 'Contact', desc: 'Connecting souls.', catering: 'Events', tours: 'Travel' } },
+                fr: { nav: { home: 'Accueil', catering: 'Traiteur', travel: 'Voyages', about: 'À Propos', book: 'Réserver' }, hero: { sub: 'Rayonnement culturel', title: 'L’Expérience Péruvienne', title2: 'au cœur de la France', btn1: 'Traiteur', btn2: 'Voyages' }, success: { title: 'Merci!', message: 'Votre demande a été traitée. Nous vous contacterons.', btn: 'Retour' }, footer: { services: 'Services', contact: 'Contact', desc: 'Connecter les âmes.', catering: 'Traiteur', tours: 'Voyages' } }
+            };
+
+            const content = t[lang] || t.es;
+
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const scrollTo = (id) => {
+                const element = document.getElementById(id);
+                if (element) {
+                    window.scrollTo({ top: element.offsetTop - 80, behavior: 'smooth' });
+                }
+                setIsMenuOpen(false);
+            };
+
+            const handleCompleteProcess = () => {
+                setIsCheckoutOpen(false);
+                setIsEventCheckoutOpen(false);
+                setIsSuccessOpen(true);
+            };
+
+            const calculation = useMemo(() => {
+                let basePricePerPerson = 45;
+                let locationFixed = quoteData.city === 'paris' ? 300 : 220;
+                if (quoteData.foodType === 'sierra') basePricePerPerson += 10;
+                if (quoteData.foodType === 'selva') basePricePerPerson += 12;
+                if (quoteData.foodType === 'mix') basePricePerPerson += 18;
+                let showPrice = 0, surchargeSmallGroup = 0, bonusShow = 0;
+                if (quoteData.showType !== 'none') {
+                    const costs = { marinera: 350, tijeras: 450, selva: 400, mix: 750 };
+                    showPrice = costs[quoteData.showType];
+                    if (quoteData.pax >= 100) bonusShow = quoteData.showType === 'mix' ? -350 : -showPrice;
+                    else surchargeSmallGroup = 250;
+                }
+                const total = (basePricePerPerson * quoteData.pax) + locationFixed + showPrice + surchargeSmallGroup + bonusShow;
+                return { basePricePerPerson, total, locationFixed, showPrice, surchargeSmallGroup, bonusShow };
+            }, [quoteData]);
+
+            const ItineraryModal = ({ pack, onClose }) => {
+                if (!pack) return null;
+                return (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                        <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={onClose}></div>
+                        <div className="bg-white w-full max-w-5xl max-h-[90vh] overflow-y-auto relative z-10 shadow-2xl flex flex-col md:grid md:grid-cols-5 rounded-sm text-black text-left modal-fade-in text-black">
+                            <button onClick={onClose} className="absolute top-6 right-6 text-white md:text-gray-400 z-50"><Icon name="x" size={28}/></button>
+                            <div className="md:col-span-2 h-72 md:h-full relative overflow-hidden">
+                                <img src={pack.img} className="w-full h-full object-cover" alt={pack.title} onError={(e) => e.target.src='https://images.unsplash.com/photo-1512621776951-a57141f2eefd?q=80&w=2070'} />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent flex items-end p-8 text-white">
+                                    <div className="text-white space-y-2 text-left">
+                                        <span className="text-[10px] uppercase tracking-widest bg-[#5B0B23] px-3 py-1">{pack.loc}</span>
+                                        <h3 className="text-2xl font-serif leading-tight">{pack.title}</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="md:col-span-3 p-8 md:p-12 space-y-10 flex flex-col justify-between bg-white overflow-x-hidden text-black text-left">
+                                <div className="space-y-8 text-black text-left">
+                                    <h4 className="text-xs uppercase tracking-[0.3em] font-bold border-b pb-2 text-[#5B0B23] text-left">Ruta Vivencial Detallada</h4>
+                                    <div className="space-y-6 text-black text-left">
+                                        {pack.itinerary.map((item, idx) => (
+                                            <div key={idx} className="flex gap-5 text-black text-left">
+                                                <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-bold shrink-0 bg-[#5B0B23]">{idx+1}</div>
+                                                <div className="space-y-1 text-left text-black">
+                                                    <p className="text-[9px] uppercase font-bold text-gray-300 mb-0.5">{item.day}</p>
+                                                    <h5 className="font-serif text-lg leading-tight mb-1 text-[#5B0B23]">{item.title}</h5>
+                                                    <p className="text-[13px] text-gray-600 leading-relaxed italic pr-4">{item.desc}</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="bg-[#FDF9F8] p-6 border border-gray-100 text-left">
+                                        <h5 className="text-[10px] uppercase font-bold text-gray-400 mb-4 tracking-widest uppercase text-left">Servicios VIP Incluidos:</h5>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[9px] uppercase text-black text-left">
+                                            {pack.includes.map((inc, i) => (
+                                                <div key={i} className="flex items-center tracking-tighter"><Icon name="check-circle" size={10} className="text-green-500 mr-2 shrink-0"/> {inc}</div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="pt-8 border-t flex flex-col sm:flex-row justify-between items-center gap-4 text-black text-left">
+                                    <div className="text-center sm:text-left">
+                                        <p className="text-[10px] uppercase text-gray-400">Inversión Final VIP</p>
+                                        <p className="text-3xl font-serif text-[#5B0B23]">{pack.price}</p>
+                                    </div>
+                                    <button 
+                                        onClick={() => setIsCheckoutOpen(true)} 
+                                        className="w-full sm:w-auto px-10 py-4 text-white uppercase text-[10px] font-bold tracking-[0.2em] shadow-lg btn-transition bg-[#5B0B23] hover:bg-black"
+                                    >
+                                        {content.trips.bookNow}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="font-sans antialiased overflow-x-hidden bg-[#FDF9F8] text-black">
+                    <nav className={`fixed w-full z-[80] transition-all duration-500 ${scrolled ? 'bg-white shadow-lg py-3' : 'bg-transparent py-8'}`}>
+                        <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
+                            <div className="flex items-center space-x-2 cursor-pointer" onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>
+                                <div className={`w-8 h-8 flex items-center justify-center border border-current ${scrolled ? 'text-[#5B0B23]' : 'text-white'}`}><span className="text-lg font-serif font-bold italic">Â</span></div>
+                                <span className={`text-xl font-serif font-light tracking-[0.2em] uppercase ${scrolled ? 'text-[#5B0B23]' : 'text-white'}`}>ÂMÉ</span>
+                            </div>
+                            <div className="hidden md:flex space-x-8 items-center text-[10px] uppercase font-bold tracking-[0.1em] text-black">
+                                {['home', 'catering', 'travel', 'about'].map(key => (
+                                    <button key={key} onClick={() => key==='home' ? window.scrollTo({top:0, behavior:'smooth'}) : scrollTo(key==='travel'?'viajes':key==='about'?'nosotros':'catering')} className={`btn-transition hover:opacity-70 ${scrolled ? 'text-black' : 'text-white'}`}>{content.nav[key]}</button>
+                                ))}
+                                <button onClick={() => scrollTo('catering')} className="text-white px-8 py-2.5 rounded-full shadow-lg btn-transition font-bold tracking-widest bg-[#5B0B23] hover:bg-black uppercase text-[10px]">{content.nav.book}</button>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}><Icon name={isMenuOpen ? "x" : "menu"} className={scrolled ? "text-black" : "text-white"} /></button>
+                        </div>
+                    </nav>
+
+                    <SuccessModal isOpen={isSuccessOpen} onClose={() => setIsSuccessOpen(false)} content={content} />
+                    <UniversalCheckout isOpen={isCheckoutOpen} onClose={() => setIsCheckoutOpen(false)} onComplete={handleCompleteProcess} title={content.checkout.title} subtitle={selectedItinerary?.title} amount={selectedItinerary?.price} details={[`Destino: ${selectedItinerary?.loc}`, "VIP Inmersión"]} content={content} />
+                    <UniversalCheckout isOpen={isEventCheckoutOpen} onClose={() => setIsEventCheckoutOpen(false)} onComplete={handleCompleteProcess} title={content.checkout.eventTitle} subtitle={`ÂMÉ Premium - ${quoteData.city.toUpperCase()}`} amount={`${calculation.total}€`} details={[`Invitados: ${quoteData.pax}`, `Menú: ${quoteData.foodType.toUpperCase()}`]} content={content} />
+
+                    {/* Hero */}
+                    <section id="home" className="relative h-[90vh] md:h-screen flex items-center justify-center overflow-hidden">
+                        <div className="absolute inset-0 bg-black/60 z-10"></div>
+                        <img src="COMIDA-PERUANA.jpg" className="absolute inset-0 w-full h-full object-cover scale-105" alt="Hero" />
+                        <div className="relative z-20 text-center px-6 max-w-5xl text-white space-y-8">
+                            <h2 className="text-[10px] md:text-[11px] uppercase tracking-[0.4em] opacity-80 text-center">{content.hero.sub}</h2>
+                            <h1 className="text-4xl sm:text-6xl md:text-8xl font-serif leading-[1.1] text-center">{content.hero.title} <br/><span className="italic font-light text-[#DBC7C3] block mt-2 text-center">{content.hero.title2}</span></h1>
+                            <div className="flex flex-col sm:flex-row justify-center gap-5 pt-8 text-black">
+                                <button onClick={() => scrollTo('catering')} className="px-10 py-5 uppercase tracking-[0.2em] text-[10px] font-bold text-white shadow-2xl btn-transition bg-[#5B0B23] hover:bg-black">{content.hero.btn1}</button>
+                                <button onClick={() => scrollTo('viajes')} className="px-10 py-5 bg-white text-black uppercase tracking-[0.2em] text-[10px] font-bold shadow-2xl btn-transition hover:bg-gray-100">{content.hero.btn2}</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Catering */}
+                    <section id="catering" className="py-24 md:py-40 px-6 max-w-7xl mx-auto scroll-mt-20 text-black bg-white text-left">
+                        <div className="grid lg:grid-cols-2 gap-16 lg:gap-32 items-center text-left">
+                            <div className="relative order-2 lg:order-1 overflow-hidden group">
+                                <img src="CENA.png" className="rounded-sm shadow-2xl relative z-10 w-full scale-110 transition-transform duration-700 object-cover object-top" style={{ maxHeight: '550px' }} alt="Cena" />
+                                <div className="absolute -bottom-6 -right-6 md:-bottom-10 md:-right-10 bg-white p-6 md:p-10 shadow-2xl z-20 text-black font-serif italic font-bold">Staff ÂMÉ</div>
+                            </div>
+                            <div className="space-y-8 order-1 lg:order-2 text-left">
+                                <span className="uppercase tracking-[0.3em] text-[10px] font-bold block border-l-4 pl-4 border-[#5B0B23] text-[#5B0B23] text-left">{content.cat.tag}</span>
+                                <h2 className="text-4xl md:text-6xl font-serif leading-tight text-[#5B0B23] text-left">{content.cat.title}</h2>
+                                <p className="text-gray-500 leading-relaxed text-lg font-light italic text-left">{content.cat.desc}</p>
+                                <div className="grid sm:grid-cols-2 gap-4 text-black text-left">
+                                    <div className="bg-[#FDF9F8] p-6 shadow-sm border border-gray-100 rounded-sm text-left"><h4 className="font-serif text-xl mb-2 text-[#5B0B23] text-left">{content.cat.detail1}</h4><p className="text-xs text-gray-400 leading-relaxed text-left">{content.cat.detail1Desc}</p></div>
+                                    <div className="bg-[#FDF9F8] p-6 shadow-sm border border-gray-100 rounded-sm text-left"><h4 className="font-serif text-xl mb-2 text-[#5B0B23] text-left">{content.cat.detail2}</h4><p className="text-xs text-gray-400 leading-relaxed text-left">{content.cat.detail2Desc}</p></div>
+                                </div>
+                                <button onClick={() => setIsQuoteOpen(true)} className="w-full sm:w-auto px-12 py-5 uppercase tracking-[0.2em] text-[10px] font-bold text-white shadow-xl btn-transition bg-[#5B0B23] hover:bg-black">
+                                    {content.cat.btn}
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Viajes */}
+                    <section id="viajes" className="py-24 md:py-32 bg-[#F9F4F3] px-6 scroll-mt-20">
+                        <div className="max-w-7xl mx-auto text-center mb-16 space-y-4 text-black">
+                            <span className="uppercase tracking-[0.3em] text-[10px] font-bold text-[#5B0B23] text-center">{content.trips.tag}</span>
+                            <h2 className="text-4xl md:text-5xl font-serif text-[#5B0B23] text-center">{content.trips.title}</h2>
+                            <p className="text-gray-500 max-w-2xl mx-auto text-sm leading-relaxed text-center">{content.trips.desc}</p>
+                        </div>
+                        <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-8 text-black text-left">
+                            {content.trips.packs.map((pack, i) => (
+                                <div key={i} className="bg-white group cursor-pointer overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 text-black text-left">
+                                    <div className="h-80 overflow-hidden relative text-left text-black text-left"><img src={pack.img} className="w-full h-full object-cover group-hover:scale-110 duration-700" alt={pack.title} onError={(e)=>e.target.src='https://images.unsplash.com/photo-1526318896980-cf78c088247c?q=80&w=1974'} /><div className="absolute top-6 right-6 bg-white/95 px-4 py-1.5 text-[9px] font-bold text-black uppercase tracking-widest">{pack.price}</div></div>
+                                    <div className="p-8 space-y-4 text-black text-left text-black text-left">
+                                        <h3 className="text-xl font-serif h-14 overflow-hidden leading-tight text-[#5B0B23] text-left">{pack.title}</h3>
+                                        <div className="flex items-center text-gray-400 text-[9px] uppercase font-bold tracking-widest text-left"><Icon name="map-pin" size={12} className="mr-2 text-left"/> {pack.loc}</div>
+                                        <button onClick={() => setSelectedItinerary(pack)} className="flex items-center text-[9px] font-bold uppercase tracking-[0.2em] group-hover:translate-x-2 btn-transition text-[#5B0B23] text-left">{content.trips.btn} <Icon name="chevron-right" size={14} className="ml-2"/></button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* Nosotros */}
+                    <section id="nosotros" className="py-24 md:py-32 px-6 scroll-mt-20 overflow-hidden bg-white text-black text-left">
+                        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-16 lg:gap-24 text-black text-left">
+                            <div className="flex-1 space-y-8 text-black text-left text-black text-left">
+                                <h2 className="text-4xl md:text-5xl font-serif leading-[1.2] border-b border-[#5B0B23]/10 pb-4 text-[#5B0B23] text-left">{content.about.title}</h2>
+                                <div className="space-y-6 text-gray-600 leading-[1.8] text-lg font-serif italic text-black text-left">
+                                    <p className="first-letter:text-5xl first-letter:font-serif first-letter:float-left first-letter:mr-3 first-letter:text-[#5B0B23] text-left" style={{ color: '#444' }}>{content.about.p1}</p>
+                                    <p style={{ color: '#444' }} className="text-left">{content.about.p2}</p>
+                                </div>
+                                <div className="flex gap-6 pt-4 text-center text-black text-center">
+                                    <div className="bg-[#FDF9F8] p-8 border border-gray-100 flex-1 rounded-sm shadow-sm text-center text-black"><p className="text-4xl font-serif mb-1 italic text-[#5B0B23]">98%</p><p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Insumos Orgánicos</p></div>
+                                    <div className="bg-[#FDF9F8] p-8 border border-gray-100 flex-1 rounded-sm shadow-sm text-center text-black"><p className="text-4xl font-serif mb-1 italic text-[#5B0B23]">100%</p><p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Tradición Viva</p></div>
+                                </div>
+                            </div>
+                            <div className="flex-1 w-full relative overflow-hidden rounded-sm shadow-xl text-black">
+                                <img src="IDENTIDAD.png" className="relative z-10 w-full h-[500px] object-cover object-top scale-110 transition-all duration-1000" alt="Identidad" />
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Footer */}
+                    <footer className="bg-[#5B0B23] text-white py-20 px-6 border-t border-white/5">
+                        <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-16 text-left">
+                            <div className="space-y-6 text-left text-white text-left text-white text-left text-white">
+                                <div className="flex items-center space-x-2 text-left"><div className="w-10 h-10 flex items-center justify-center border border-white font-serif font-bold italic text-xl text-left text-white">Â</div><span className="text-2xl font-serif font-light tracking-widest uppercase text-white text-left text-white text-left">ÂMÉ</span></div>
+                                <p className="text-sm text-gray-300 leading-relaxed opacity-80 max-w-xs text-left text-white">{content.footer.desc}</p>
+                                <div className="flex space-x-6 pt-4 text-white">
+                                    <Icon name="instagram" size={20} className="hover:text-[#DBC7C3] transition-colors cursor-pointer" />
+                                    <Icon name="facebook" size={20} className="hover:text-[#DBC7C3] transition-colors cursor-pointer" />
+                                    <Icon name="globe" size={20} className="hover:text-[#DBC7C3] transition-colors cursor-pointer" />
+                                </div>
+                            </div>
+                            <div className="space-y-6 text-left text-white text-left text-white text-left text-white text-left text-white text-left text-white">
+                                <h4 className="font-serif text-xl tracking-widest uppercase border-b border-white/10 pb-4 text-white text-left text-white text-left text-white text-left text-white">{(content.footer?.services) || 'Servicios'}</h4>
+                                <ul className="space-y-4 text-xs font-bold uppercase tracking-widest text-gray-300 text-left text-white">
+                                    <li className="hover:text-[#DBC7C3] cursor-pointer transition-colors text-left text-white" onClick={() => scrollTo('catering')}>Catering Francia</li>
+                                    <li className="hover:text-[#DBC7C3] cursor-pointer transition-colors text-left text-white" onClick={() => scrollTo('viajes')}>Viajes Perú</li>
+                                </ul>
+                            </div>
+                            <div className="space-y-6 text-left text-white text-left text-white text-left text-white text-left text-white text-left text-white">
+                                <h4 className="font-serif text-xl tracking-widest uppercase border-b border-white/10 pb-4 text-white text-left text-white text-left text-white text-left text-white">{(content.footer?.contact) || 'Contacto'}</h4>
+                                <ul className="space-y-4 text-sm text-gray-300 font-light text-left text-white text-left text-white text-left text-white text-left text-white text-left text-white text-left text-white">
+                                    <li className="flex items-center text-left text-white"><Icon name="mail" size={16} className="mr-4 opacity-70 text-white" /> contact@ame-culture.com</li>
+                                    <li className="flex items-center text-left text-white"><Icon name="phone" size={16} className="mr-4 opacity-70 text-white" /> +33 (0)1 23 45 67 89</li>
+                                    <li className="text-[10px] italic opacity-40 uppercase tracking-[0.2em] pt-4 text-white text-left text-white text-left text-white text-left text-white text-left text-white text-left text-white">París — Lima</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div className="max-w-7xl mx-auto border-t border-white/5 mt-20 pt-8 text-center text-[10px] text-gray-500 uppercase tracking-widest font-bold italic text-white opacity-40">
+                            © {new Date().getFullYear()} ÂMÉ — Gastronomie & Culture de Prestige
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
